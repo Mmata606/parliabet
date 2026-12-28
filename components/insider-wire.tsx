@@ -15,6 +15,13 @@ export function InsiderWire({
   title?: string
   compact?: boolean
 }) {
+  const ranked = [...items]
+    .sort(
+      (a, b) =>
+        b.publishedAt.localeCompare(a.publishedAt) || a.id.localeCompare(b.id),
+    )
+    .slice(0, compact ? 4 : 5)
+
   return (
     <section
       id={id}
@@ -46,9 +53,9 @@ export function InsiderWire({
         the original outlet. No invented quotes.
       </p>
 
-      {items.length > 0 ? (
+      {ranked.length > 0 ? (
         <ul className="border-t border-ink/10">
-          {items.slice(0, compact ? 4 : 5).map((item) => (
+          {ranked.map((item) => (
             <li key={item.id} id={item.id} className="border-b border-ink/10 last:border-b-0">
               <a
                 href={item.url}

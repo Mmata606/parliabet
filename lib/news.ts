@@ -134,11 +134,26 @@ function mergeNews(groups: RawNewsItem[][], limit: number): RawNewsItem[] {
     merged.push(item)
   }
   return merged
-    .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+    .sort((a, b) => {
+      const byTime =
+        new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+      if (byTime !== 0) return byTime
+      return a.title.localeCompare(b.title)
+    })
     .slice(0, limit)
 }
 
-export async function getInsiderWire(): Promise<InsiderItem[]> {
+const INSIDER_WIRE_TTL_MS = REVALIDATE_SECONDS * 1000
+
+type InsiderWireSnapshot = {
+  items: InsiderItem[]
+  expiresAt: number
+}
+
+let insiderWireSnapshot: InsiderWireSnapshot | null = null
+let insiderWireRequest: Promise<InsiderItem[]> | null = null
+
+async function loadInsiderWire(nowMs: number): Promise<InsiderItem[]> {
   const queries = [
     '"Fabrizio Romano" football',
     'David Ornstein football',
@@ -151,12 +166,39 @@ export async function getInsiderWire(): Promise<InsiderItem[]> {
       .map((result) => result.value)
     const merged = mergeNews(groups, 5)
     if (!merged.length) return FALLBACK_INSIDER_ITEMS
-    const nowMs = Date.now()
     return merged.map((item) => toInsiderItem(item, nowMs))
   } catch (error) {
     console.log('[v0] Insider wire unavailable:', error)
     return FALLBACK_INSIDER_ITEMS
   }
+}
+
+// The RSS feed re-ranks between requests, so two renders seconds apart can
+// return a different top five. Serving one snapshot per window keeps the wire
+// identical across every render of the same matchweek (including the render
+// that can land mid-hydration) and stops the relative time labels drifting.
+export async function getInsiderWire(): Promise<InsiderItem[]> {
+  const nowMs = Date.now()
+  if (insiderWireSnapshot && insiderWireSnapshot.expiresAt > nowMs) {
+    return insiderWireSnapshot.items
+  }
+
+  if (!insiderWireRequest) {
+    const requestedAt = nowMs
+    insiderWireRequest = loadInsiderWire(requestedAt)
+      .then((items) => {
+        insiderWireSnapshot = {
+          items,
+          expiresAt: requestedAt + INSIDER_WIRE_TTL_MS,
+        }
+        return items
+      })
+      .finally(() => {
+        insiderWireRequest = null
+      })
+  }
+
+  return insiderWireRequest
 }
 
 export async function getTeamNews(

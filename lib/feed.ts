@@ -112,7 +112,17 @@ function buildMatchweek(
   }
 }
 
-export const getMatchweek = cache(async (): Promise<Matchweek> => {
+const MATCHWEEK_TTL_MS = 60_000
+
+type MatchweekSnapshot = {
+  value: Matchweek
+  expiresAt: number
+}
+
+let matchweekSnapshot: MatchweekSnapshot | null = null
+let matchweekRequest: Promise<Matchweek> | null = null
+
+async function loadMatchweek(): Promise<Matchweek> {
   const todayKey = dateKeyInTimeZone()
   let insiderWire: InsiderItem[] = []
   try {
@@ -146,6 +156,33 @@ export const getMatchweek = cache(async (): Promise<Matchweek> => {
   }
 
   return buildMatchweek([], insiderWire, todayKey, 'snapshot', DATA_NOTE)
+}
+
+// Re-rendering the page seconds later (for example the refresh the dev client
+// fires after a file sync) must return the same snapshot, otherwise live data
+// shifts underneath a hydrating tree.
+export const getMatchweek = cache(async (): Promise<Matchweek> => {
+  const nowMs = Date.now()
+  if (matchweekSnapshot && matchweekSnapshot.expiresAt > nowMs) {
+    return matchweekSnapshot.value
+  }
+
+  if (!matchweekRequest) {
+    const requestedAt = nowMs
+    matchweekRequest = loadMatchweek()
+      .then((value) => {
+        matchweekSnapshot = {
+          value,
+          expiresAt: requestedAt + MATCHWEEK_TTL_MS,
+        }
+        return value
+      })
+      .finally(() => {
+        matchweekRequest = null
+      })
+  }
+
+  return matchweekRequest
 })
 
 export const getFixtureById = cache(async (id: string) => {

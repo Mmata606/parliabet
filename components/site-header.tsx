@@ -14,14 +14,17 @@ export function Logo({
   tone = 'light',
   compact = false,
   href = '/',
+  prefetch,
 }: {
   tone?: 'light' | 'dark'
   compact?: boolean
   href?: string
+  prefetch?: boolean
 }) {
   return (
     <Link
       href={href}
+      prefetch={prefetch}
       aria-label="Parliabet home"
       className="group inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
@@ -60,13 +63,14 @@ export function SiteHeader() {
       </div>
 
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Logo />
+        <Logo prefetch={false} />
 
         <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
           {NAV_LINKS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
               className="rounded-full px-3.5 py-2 text-sm font-semibold text-ink/78 transition-colors hover:bg-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {item.label}
@@ -76,6 +80,7 @@ export function SiteHeader() {
 
         <Link
           href="/#fixtures"
+          prefetch={false}
           className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-bold text-paper transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <span className="hidden sm:inline">Open full card</span>
@@ -93,6 +98,7 @@ export function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
               className="whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold text-ink/75 transition-colors hover:bg-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {item.label}
