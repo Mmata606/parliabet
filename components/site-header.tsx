@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowDownRight } from 'lucide-react'
 import { dateKeyInTimeZone, formatEyebrowDate } from '@/lib/format'
@@ -12,34 +13,40 @@ const NAV_LINKS = [
 
 export function Logo({
   tone = 'light',
-  compact = false,
   href = '/',
 }: {
   tone?: 'light' | 'dark'
-  compact?: boolean
   href?: string
 }) {
+  const wordmark = (
+    <Image
+      src="/parliabet-logo.svg"
+      alt=""
+      width={1200}
+      height={360}
+      draggable={false}
+      className={cn(
+        'h-10 w-auto sm:h-11',
+        // The supplied lockup keeps ~16% trailing whitespace in its viewBox;
+        // pull it in on the header plate so the chip sits visually centred.
+        tone === 'light' && '-mr-4',
+      )}
+    />
+  )
+
   return (
     <Link
       href={href}
-      aria-label="Parliabet home"
-      className="group inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      aria-label="PARLIABET home"
+      className="group inline-flex shrink-0 items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
-      <span
-        aria-hidden="true"
-        className="grid size-9 place-items-center rounded-[11px] bg-lime font-display text-[23px] font-black leading-none tracking-[-0.12em] text-ink shadow-[inset_0_0_0_1px_rgb(18_36_27/0.12)]"
-      >
-        P<span className="text-[15px]">.</span>
-      </span>
-      <span
-        className={cn(
-          'font-display text-[22px] font-extrabold uppercase leading-none tracking-[-0.055em]',
-          tone === 'dark' ? 'text-paper' : 'text-ink',
-          compact && 'text-xl',
-        )}
-      >
-        Parliabet
-      </span>
+      {tone === 'dark' ? (
+        wordmark
+      ) : (
+        <span className="inline-flex items-center rounded-xl bg-ink py-1.5 pl-2.5 pr-0.5">
+          {wordmark}
+        </span>
+      )}
     </Link>
   )
 }

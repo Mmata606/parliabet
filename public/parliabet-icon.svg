@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">PARLIABET app icon</title>
+  <defs>
+    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#D8FF35"/>
+      <stop offset="1" stop-color="#8FE600"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="112" fill="#06130A"/>
+  <rect x="18" y="18" width="476" height="476" rx="106" fill="none" stroke="#A8F000" stroke-width="12"/>
+  <path d="M145 151 L116 94 L155 119 L256 48 L357 119 L396 94 L367 151 Z" fill="url(#lime)"/>
+  <circle cx="116" cy="92" r="12" fill="#D8FF35"/>
+  <circle cx="256" cy="48" r="12" fill="#D8FF35"/>
+  <circle cx="396" cy="92" r="12" fill="#D8FF35"/>
+  <path d="M103 175 H292 C389 175 432 226 432 305 C432 383 376 425 289 425 H246 L213 475 H113 L178 266 H281 C312 266 331 281 331 306 C331 330 312 346 282 346 H159 Z" fill="url(#lime)"/>
+  <g transform="translate(337 305)">
+    <circle r="45" fill="#06130A"/>
+    <path d="M0 -18 L17 -6 L11 15 H-11 L-17 -6 Z" fill="#FFFFFF"/>
+    <path d="M0 -18 L-5 -41 M17 -6 L39 -15 M11 15 L26 35 M-11 15 L-26 35 M-17 -6 L-39 -15" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+    <path d="M-5 -41 L12 -43 L26 -29 L39 -15 M-39 -15 L-26 -29 L-5 -41 M-26 35 L-38 18 L-39 -15 M26 35 L38 18 L39 -15" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+  </g>
+</svg>
