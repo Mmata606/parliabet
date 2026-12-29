@@ -1,189 +1,129 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ChevronLeft } from 'lucide-react'
-import { InsiderWire } from '@/components/insider-wire'
-import { GoalForecast } from '@/components/match/goal-forecast'
-import { LineupsPitch } from '@/components/match/lineups-pitch'
-import { MarketBoard } from '@/components/match/market-board'
-import { MatchFacts, RelatedReads } from '@/components/match/match-sidebar'
-import { MatchHero } from '@/components/match/match-hero'
-import { MatchTabs } from '@/components/match/match-tabs'
-import { PlayerWatch } from '@/components/match/player-watch'
-import { StandingsPanel } from '@/components/match/standings-panel'
-import { TeamCompare } from '@/components/match/team-compare'
-import { Verdict } from '@/components/match/verdict'
-import { SiteFooter } from '@/components/site-footer'
-import { SiteHeader } from '@/components/site-header'
-import { SponsorSlot } from '@/components/sponsor-slot'
-import { getFixtureById, getMatchweek, getMatchExtras } from '@/lib/feed'
-import { pct } from '@/lib/format'
+import { DemoBadge } from '@/components/demo-badge'
+import { IndicatorCharts } from '@/components/match/indicator-charts'
+import { IndicatorSnapshot } from '@/components/match/indicator-snapshot'
+import { ProbabilityVerdict } from '@/components/match/probability-verdict'
+import { sastLongDate, sastTime } from '@/lib/engine'
+import { formatPercent } from '@/lib/format'
+import { getMatchPageData } from '@/lib/queries'
 
-export const revalidate = 120
-
-type MatchPageProps = {
+type PageProps = {
   params: Promise<{ id: string }>
 }
 
-export async function generateMetadata({ params }: MatchPageProps): Promise<Metadata> {
+function parseId(raw: string): number | null {
+  if (!/^\d{1,9}$/.test(raw)) return null
+  const id = Number(raw)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params
-  const fixture = await getFixtureById(decodeURIComponent(id))
+  const numericId = parseId(id)
+  const data = numericId ? await getMatchPageData(numericId) : null
+  if (!data) return { title: 'Fixture not found' }
 
-  if (!fixture) {
-    return {
-      title: 'Match read not found',
-      description: 'This fixture is not on the current Parliabet card.',
-    }
-  }
-
-  const { home, away, prediction } = fixture
-  const title = `${home.shortName} vs ${away.shortName} prediction — goals, BTTS & Plus 1`
-  const description = `${fixture.leagueShortName} read: ${prediction.banker.label} at ${pct(
-    prediction.banker.probability,
-  )}, Plus 1 ${prediction.plusOne.label} at ${pct(
-    prediction.plusOne.probability,
-  )}. Expected goals ${prediction.goals.homeXg.toFixed(2)}–${prediction.goals.awayXg.toFixed(
-    2,
-  )} and 25 modelled markets.`
-
+  const { match, analysis } = data
+  const { home, draw, away } = analysis.prediction
   return {
-    title,
-    description,
-    openGraph: {
-      title,
-      description,
-      type: 'article',
-      siteName: 'PARLIABET',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-    },
+    title: `${match.homeTeam} v ${match.awayTeam} — model call`,
+    description: `${sastLongDate(match.kickoff)} at ${sastTime(match.kickoff)} SAST. Model probabilities: home ${formatPercent(home)}, draw ${formatPercent(draw)}, away ${formatPercent(away)}.${match.isDemo ? ' DEMO fixture with synthetic data.' : ''}`,
   }
 }
 
-export default async function MatchPage({ params }: MatchPageProps) {
+export default async function MatchPage({ params }: PageProps) {
   const { id } = await params
-  const fixtureId = decodeURIComponent(id)
-  const fixture = await getFixtureById(fixtureId)
+  const numericId = parseId(id)
+  if (!numericId) notFound()
 
-  if (!fixture) notFound()
+  const data = await getMatchPageData(numericId)
+  if (!data) notFound()
 
-  const [extras, matchweek] = await Promise.all([
-    getMatchExtras(fixtureId),
-    getMatchweek(),
-  ])
-
-  const homePlayers = extras?.homePlayers ?? []
-  const awayPlayers = extras?.awayPlayers ?? []
-  const teamNews = extras?.teamNews ?? []
-  const related = extras?.related ?? []
-  const lineups = extras?.lineups ?? { home: null, away: null }
-  const standings = extras?.standings ?? null
-  const hasLineups = Boolean(lineups.home || lineups.away)
-  const sectionTabs = [
-    { href: '#verdict', label: 'Read' },
-    ...(hasLineups ? [{ href: '#lineups', label: 'Lineups' }] : []),
-    ...(standings ? [{ href: '#standings', label: 'Standings' }] : []),
-    { href: '#markets', label: 'Markets' },
-    { href: '#forecast', label: 'Goals' },
-    { href: '#squad', label: 'Players' },
-  ]
+  const { match, analysis, homeHistory, awayHistory } = data
+  const played = analysis.outcome !== null
 
   return (
-    <>
-      <SiteHeader />
-      <main>
-        <div className="mx-auto max-w-[1440px] px-4 pt-5 sm:px-6 lg:px-8 lg:pt-7">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <Link
-              href="/#fixtures"
-              className="inline-flex items-center gap-1 rounded-full font-semibold text-ink transition-colors hover:text-moss focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <ChevronLeft aria-hidden="true" className="size-3.5" />
-              All fixtures
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span>{fixture.leagueShortName}</span>
-            <span aria-hidden="true">/</span>
-            <span className="text-ink">{fixture.home.shortName} v {fixture.away.shortName}</span>
-          </nav>
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16">
+      <div className="pt-6">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 font-mono text-xs tracking-wider text-muted-foreground uppercase transition-colors hover:text-foreground"
+        >
+          <span aria-hidden="true">←</span> Board
+        </Link>
+      </div>
 
-          <MatchHero fixture={fixture} />
-
-          {matchweek.dataMode === 'snapshot' ? (
-            <div
-              role="status"
-              className="mt-4 rounded-2xl border border-destructive/25 bg-destructive/10 px-4 py-3 text-xs leading-relaxed text-ink"
-            >
-              {matchweek.dataNote}
-            </div>
-          ) : null}
-
-          <MatchTabs tabs={sectionTabs} />
-
-          <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
-            <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">
-              <div id="verdict" className="scroll-mt-32">
-                <Verdict fixture={fixture} />
-              </div>
-              {hasLineups ? (
-                <LineupsPitch
-                  home={{
-                    name: fixture.home.name,
-                    shortName: fixture.home.shortName,
-                    logo: fixture.home.logo,
-                    lineup: lineups.home,
-                  }}
-                  away={{
-                    name: fixture.away.name,
-                    shortName: fixture.away.shortName,
-                    logo: fixture.away.logo,
-                    lineup: lineups.away,
-                  }}
-                />
-              ) : null}
-              {standings ? (
-                <StandingsPanel
-                  standings={standings}
-                  compact
-                  highlightTeamIds={[fixture.home.id, fixture.away.id]}
-                  highlightLabel="In this match"
-                  fullTableHref={`/standings?league=${standings.leagueSlug}&team=${fixture.home.id}`}
-                  description={`Where ${fixture.home.shortName} and ${fixture.away.shortName} sit in the ${standings.leagueName} ${standings.seasonLabel} table, with the Parliabet average squad rating and the competition places marked.`}
-                />
-              ) : null}
-              <InsiderWire items={teamNews} title="Inside the noise" compact />
-              <div id="markets" className="scroll-mt-32">
-                <MarketBoard fixture={fixture} />
-              </div>
-              <div id="forecast" className="scroll-mt-32">
-                <GoalForecast fixture={fixture} />
-              </div>
-              <TeamCompare fixture={fixture} />
-              <div id="squad" className="scroll-mt-32">
-                <PlayerWatch
-                  fixture={fixture}
-                  homePlayers={homePlayers}
-                  awayPlayers={awayPlayers}
-                />
-              </div>
-              <SponsorSlot variant="inline" />
-            </div>
-
-            <aside
-              aria-label="Match facts and more reads"
-              className="flex min-w-0 flex-col gap-5 lg:col-span-4"
-            >
-              <MatchFacts fixture={fixture} generatedAt={matchweek.generatedAt} />
-              <RelatedReads related={related} />
-              <SponsorSlot variant="panel" />
-            </aside>
-          </div>
+      <header className="mt-4 flex flex-col gap-4 border-b border-border pb-6">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
+          <span>{match.leagueName}</span>
+          {match.isDemo && <DemoBadge />}
+          <span aria-hidden="true">·</span>
+          <time dateTime={match.kickoff}>
+            {sastLongDate(match.kickoff)} · {sastTime(match.kickoff)} SAST
+          </time>
         </div>
-      </main>
-      <SiteFooter />
-    </>
+
+        <h1 className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+          <span className="truncate text-right text-lg font-semibold tracking-tight sm:text-2xl">
+            {match.homeTeam}
+          </span>
+          <span className="flex flex-col items-center gap-1">
+            {played ? (
+              <span className="font-mono text-2xl font-semibold text-foreground tabular sm:text-3xl">
+                {match.homeGoals}
+                <span className="px-1 text-muted-foreground">–</span>
+                {match.awayGoals}
+              </span>
+            ) : (
+              <span className="font-mono text-sm text-muted-foreground">
+                {sastTime(match.kickoff)}
+              </span>
+            )}
+            <span className="rounded-sm border border-border px-1.5 py-px font-mono text-[10px] tracking-widest text-muted-foreground uppercase">
+              {played ? 'Full time' : 'Upcoming'}
+            </span>
+          </span>
+          <span className="truncate text-left text-lg font-semibold tracking-tight sm:text-2xl">
+            {match.awayTeam}
+          </span>
+        </h1>
+      </header>
+
+      <div className="mt-6 flex flex-col gap-5">
+        <ProbabilityVerdict analysis={analysis} />
+
+        <IndicatorSnapshot
+          analysis={analysis}
+          homeHistory={homeHistory}
+          awayHistory={awayHistory}
+        />
+
+        <section aria-labelledby="trends-heading" className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="trends-heading" className="text-lg font-semibold tracking-tight">
+              Indicator trends
+            </h2>
+            <span className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+              Last 24 matches
+            </span>
+          </div>
+          <IndicatorCharts
+            homeTeam={match.homeTeam}
+            awayTeam={match.awayTeam}
+            homeHistory={homeHistory}
+            awayHistory={awayHistory}
+          />
+        </section>
+
+        <p className="border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
+          Probabilities come from a Poisson score matrix over 0–10 goals, using indicator values
+          taken at kickoff. Results are replayed in chronological order by Africa/Johannesburg
+          calendar day, so every match is predicted before any of that day&apos;s scores are applied.
+          {match.isDemo && ' This fixture is DEMO data: synthetic teams and scorelines, not real results.'}
+        </p>
+      </div>
+    </main>
   )
 }

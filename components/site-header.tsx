@@ -1,80 +1,66 @@
 import Link from 'next/link'
-import { ArrowDownRight } from 'lucide-react'
-import { dateKeyInTimeZone, formatEyebrowDate } from '@/lib/format'
-import { Logo } from './logo'
-import { SiteMenu } from './site-menu'
+import { signOut } from '@/app/actions/auth'
+import { NavLinks } from '@/components/nav-links'
+import { getSessionUser } from '@/lib/auth'
 
-const NAV_LINKS = [
-  { href: '/#stories', label: 'Top stories' },
-  { href: '/#fixtures', label: 'The card' },
-  { href: '/#plus-one', label: 'Plus 1' },
-  { href: '/#wire', label: 'The Wire' },
-  { href: '/standings', label: 'Standings' },
-  { href: '/my-bets', label: 'My bets' },
-  { href: '/#model', label: 'The model' },
-]
+function ProbabilityMark() {
+  return (
+    <span aria-hidden="true" className="flex h-6 w-6 shrink-0 flex-col justify-center gap-0.5">
+      <span className="h-1.5 w-full rounded-[1px] bg-home" />
+      <span className="h-1.5 w-3/4 rounded-[1px] bg-draw" />
+      <span className="h-1.5 w-1/2 rounded-[1px] bg-away" />
+    </span>
+  )
+}
 
-export function SiteHeader() {
-  const todayKey = dateKeyInTimeZone()
+export async function SiteHeader() {
+  const user = await getSessionUser()
+  const isAdmin = user?.role === 'admin'
 
   return (
-    <header className="sticky top-0 z-50 border-b border-ink/10 bg-background/92 backdrop-blur-md supports-[backdrop-filter]:bg-background/85">
-      <div className="bg-ink text-lime">
-        <div className="mx-auto flex h-8 max-w-[1440px] items-center justify-between gap-4 px-4 font-mono text-[10px] uppercase tracking-[0.15em] sm:px-6 lg:px-8">
-          <span>{formatEyebrowDate(todayKey)}</span>
-          <span className="hidden text-paper/70 md:inline">
-            Poisson match model · PBL 2.4 · All times SAST
+    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4">
+        <Link href="/" className="flex items-center gap-2.5">
+          <ProbabilityMark />
+          <span className="flex flex-col leading-none">
+            <span className="font-mono text-sm font-semibold tracking-[0.18em] text-foreground">
+              PARLIABET
+            </span>
+            <span className="hidden text-[10px] tracking-wide text-muted-foreground sm:block">
+              match model terminal
+            </span>
           </span>
-          <span className="text-paper/75">18+ · Play responsibly</span>
+        </Link>
+
+        <NavLinks isAdmin={isAdmin} className="hidden sm:flex" />
+
+        <div className="flex items-center gap-2">
+          {user ? (
+            <>
+              <span className="hidden max-w-32 truncate text-xs text-muted-foreground md:inline">
+                {user.name}
+              </span>
+              <form action={signOut}>
+                <button
+                  type="submit"
+                  className="rounded-md border border-border px-3 py-1.5 font-mono text-xs tracking-wider text-foreground uppercase transition-colors hover:bg-secondary"
+                >
+                  Sign out
+                </button>
+              </form>
+            </>
+          ) : (
+            <Link
+              href="/sign-in"
+              className="rounded-md bg-primary px-3 py-1.5 font-mono text-xs font-semibold tracking-wider text-primary-foreground uppercase transition-opacity hover:opacity-90"
+            >
+              Sign in
+            </Link>
+          )}
         </div>
       </div>
 
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <Logo prefetch={false} />
-
-        <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">
-          {NAV_LINKS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              prefetch={false}
-              className="rounded-full px-3 py-2 text-sm font-semibold text-ink/78 transition-colors hover:bg-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <Link
-            href="/#fixtures"
-            prefetch={false}
-            className="hidden h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-bold text-paper transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:inline-flex"
-          >
-            <span>Open full card</span>
-            <ArrowDownRight aria-hidden="true" className="size-4 text-lime" />
-          </Link>
-          <SiteMenu />
-        </div>
-      </div>
-
-      <div className="border-t border-ink/10 lg:hidden">
-        <nav
-          aria-label="Sections"
-          className="no-scrollbar mx-auto flex max-w-[1440px] gap-1 overflow-x-auto px-4 py-2 sm:px-6"
-        >
-          {NAV_LINKS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              prefetch={false}
-              className="whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold text-ink/75 transition-colors hover:bg-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-      </div>
+      <NavLinks isAdmin={isAdmin} className="border-t border-border px-2 py-1.5 sm:hidden" />
     </header>
   )
 }
