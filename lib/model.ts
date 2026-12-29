@@ -163,6 +163,7 @@ function resultLabel(team: TeamStats, side: PickSide): Pick {
       shortLabel: 'Draw',
       probability: 0,
       side,
+      settle: { market: 'result', side },
     }
   }
   return {
@@ -172,6 +173,7 @@ function resultLabel(team: TeamStats, side: PickSide): Pick {
     shortLabel: `${team.shortName} win`,
     probability: 0,
     side,
+    settle: { market: 'result', side },
   }
 }
 
@@ -341,6 +343,7 @@ export function buildPrediction(fixture: Fixture): Prediction {
       label: 'Both teams to score — Yes',
       shortLabel: 'BTTS · Yes',
       probability: btts,
+      settle: { market: 'btts' },
     }
     plusOneRule = 'btts'
   } else {
@@ -354,6 +357,7 @@ export function buildPrediction(fixture: Fixture): Prediction {
         label: 'Over 1.5 goals',
         shortLabel: 'Over 1.5',
         probability: over15,
+        settle: { market: 'over15' },
       },
       {
         market: 'Over/Under',
@@ -361,26 +365,30 @@ export function buildPrediction(fixture: Fixture): Prediction {
         label: 'Under 3.5 goals',
         shortLabel: 'Under 3.5',
         probability: under35,
+        settle: { market: 'under35' },
       },
     ]
 
     if (favorite) {
+      const favoriteSide: PickSide = leaning.side === 'home' ? 'home' : 'away'
       candidates.push(
         {
           market: 'Win to nil',
           group: 'Goals',
           label: `${favorite.shortName} win to nil`,
           shortLabel: `${favorite.shortName} win to nil`,
-          probability: leaning.side === 'home' ? homeWinToNil : awayWinToNil,
-          side: leaning.side,
+          probability: favoriteSide === 'home' ? homeWinToNil : awayWinToNil,
+          side: favoriteSide,
+          settle: { market: 'winToNil', side: favoriteSide },
         },
         {
           market: 'Team goals',
           group: 'Goals',
           label: `${favorite.shortName} over 1.5 goals`,
           shortLabel: `${favorite.shortName} 2+ goals`,
-          probability: leaning.side === 'home' ? homeOver15 : awayOver15,
-          side: leaning.side,
+          probability: favoriteSide === 'home' ? homeOver15 : awayOver15,
+          side: favoriteSide,
+          settle: { market: 'teamOver15', side: favoriteSide },
         },
       )
     } else {
@@ -390,6 +398,7 @@ export function buildPrediction(fixture: Fixture): Prediction {
         label: 'Either team to win',
         shortLabel: 'No draw',
         probability: homeWin + awayWin,
+        settle: { market: 'noDraw' },
       })
     }
 

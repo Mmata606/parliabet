@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Logo } from './site-header'
+import { Logo } from './logo'
 
 const FOOTER_LINKS = [
   { href: '/#fixtures', label: 'Fixtures & scores' },
@@ -60,7 +60,10 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-4 border-t border-paper/15 pt-6 lg:flex-row lg:items-start lg:justify-between">
+        <div
+          id="responsible"
+          className="mt-10 flex scroll-mt-28 flex-col gap-4 border-t border-paper/15 pt-6 lg:flex-row lg:items-start lg:justify-between"
+        >
           <p className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-paper/50">
             © {year} Parliabet · Independent football analysis
           </p>

@@ -50,6 +50,15 @@ export type PickSide = 'home' | 'draw' | 'away'
 
 export type MarketGroup = 'Result' | 'Goals' | 'First half' | 'Scoreline'
 
+export type PickSettlement =
+  | { market: 'result'; side: PickSide }
+  | { market: 'btts' }
+  | { market: 'over15' }
+  | { market: 'under35' }
+  | { market: 'winToNil'; side: PickSide }
+  | { market: 'teamOver15'; side: PickSide }
+  | { market: 'noDraw' }
+
 export type Pick = {
   market: string
   group: MarketGroup
@@ -57,6 +66,7 @@ export type Pick = {
   shortLabel: string
   probability: number
   side?: PickSide
+  settle?: PickSettlement
 }
 
 export type MarketRow = {
@@ -226,6 +236,62 @@ export type BoardFixture = {
   predictedHome: number
   predictedAway: number
   totalXg: number
+}
+
+export type LedgerRole = 'banker' | 'plus1'
+
+export type LedgerBet = {
+  id: string
+  fixtureId: string
+  role: LedgerRole
+  market: string
+  selection: string
+  selectionShort: string
+  probability: number
+  fairOdds: number
+  settled: boolean
+  won: boolean | null
+  profit: number | null
+  date: string
+  dateKey: string
+  leagueSlug: string
+  leagueShortName: string
+  leagueCode: string
+  homeName: string
+  homeShort: string
+  homeLogo: string
+  awayName: string
+  awayShort: string
+  awayLogo: string
+  homeScore: number | null
+  awayScore: number | null
+  status: FixtureStatus
+  statusDetail: string
+  progress: string
+}
+
+export type LedgerSplit = {
+  count: number
+  won: number
+  lost: number
+  hitRate: number
+  expected: number
+  units: number
+  roi: number
+}
+
+export type LedgerData = {
+  generatedAt: string
+  todayKey: string
+  dataMode: 'live' | 'snapshot'
+  historyMode: 'live' | 'unavailable'
+  open: LedgerBet[]
+  settled: LedgerBet[]
+  summary: {
+    all: LedgerSplit
+    banker: LedgerSplit
+    plus1: LedgerSplit
+  }
 }
 
 export type PlayerWatch = {
