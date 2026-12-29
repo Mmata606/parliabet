@@ -50,7 +50,7 @@ export async function generateMetadata({ params }: MatchPageProps): Promise<Meta
       title,
       description,
       type: 'article',
-      siteName: 'Parliabet',
+      siteName: 'PARLIABET',
     },
     twitter: {
       card: 'summary_large_image',
