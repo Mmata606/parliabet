@@ -156,6 +156,8 @@ export type InsiderItem = {
   publishedAt: string
   timeLabel: string
   tag: string
+  score?: number
+  coverage?: number
 }
 
 export type EnrichedFixture = Fixture & {
@@ -238,3 +240,81 @@ export type PlayerWatch = {
 }
 
 export type TeamNewsItem = InsiderItem
+
+export type LineupPlayer = {
+  id: string
+  name: string
+  shortName: string
+  jersey: string
+  positionCode: string
+  positionName: string
+  group: 'GK' | 'DEF' | 'MID' | 'FWD'
+  rating: number | null
+  appearances: number
+  goals: number
+  assists: number
+  shots: number
+  age: number | null
+  nationality: string
+}
+
+export type LineupSource = 'confirmed' | 'last' | 'projected'
+
+export type TeamLineup = {
+  teamId: string
+  formation: string
+  goalkeeper: LineupPlayer | null
+  rows: LineupPlayer[][]
+  bench: LineupPlayer[]
+  source: LineupSource
+  sourceLabel: string
+  sourceNote: string
+}
+
+export type StandingSplit = {
+  played: number
+  wins: number
+  draws: number
+  losses: number
+  gf: number
+  ga: number
+  gd: number
+  points: number
+  ppg: number
+  form: string
+}
+
+export type StandingRow = {
+  teamId: string
+  name: string
+  shortName: string
+  abbr: string
+  logo: string
+  rank: number
+  avgRating: number
+  all: StandingSplit
+  home: StandingSplit | null
+  away: StandingSplit | null
+}
+
+export type StandingZoneTone = 'cl' | 'el' | 'conf' | 'rel' | 'promo' | 'playoff'
+
+export type StandingZone = {
+  key: string
+  label: string
+  tone: StandingZoneTone
+  from: number
+  to: number
+}
+
+export type LeagueStandings = {
+  leagueSlug: string
+  leagueName: string
+  leagueCountry: string
+  leagueCode: string
+  seasonYear: number
+  seasonLabel: string
+  updatedAt: string
+  rows: StandingRow[]
+  zones: StandingZone[]
+}

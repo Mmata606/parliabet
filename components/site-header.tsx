@@ -5,9 +5,11 @@ import { dateKeyInTimeZone, formatEyebrowDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const NAV_LINKS = [
+  { href: '/#stories', label: 'Top stories' },
   { href: '/#fixtures', label: 'The card' },
   { href: '/#plus-one', label: 'Plus 1' },
   { href: '/#wire', label: 'The Wire' },
+  { href: '/standings', label: 'Standings' },
   { href: '/#model', label: 'The model' },
 ]
 
