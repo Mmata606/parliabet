@@ -1,25 +1,24 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { JetBrains_Mono, Space_Grotesk } from 'next/font/google'
-import { SiteHeader } from '@/components/site-header'
+import { Archivo, DM_Mono } from 'next/font/google'
 import './globals.css'
 
-const spaceGrotesk = Space_Grotesk({
+const archivo = Archivo({
   subsets: ['latin'],
-  variable: '--font-space-grotesk',
+  variable: '--font-archivo',
   display: 'swap',
 })
 
-const jetbrainsMono = JetBrains_Mono({
+const dmMono = DM_Mono({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-jetbrains-mono',
+  weight: ['400', '500'],
+  variable: '--font-dm-mono',
   display: 'swap',
 })
 
-const title = 'PARLIABET — Football match model terminal'
+const title = 'PARLIABET — Football predictions, scores & matchday reads'
 const description =
-  'Elo, goal strength and Poisson probabilities for every fixture on the board. Import results, inspect the indicators behind each call, and see kickoff times in SAST.'
+  'Model-led predictions for every major football fixture: straight win, draw no bet, goals, BTTS, correct score and a Plus 1 pick. Live scores, form and insider headlines in one matchday desk.'
 
 export const metadata: Metadata = {
   title: {
@@ -42,7 +41,6 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: 'PARLIABET',
-    statusBarStyle: 'black-translucent',
   },
   openGraph: {
     title,
@@ -58,8 +56,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'dark',
-  themeColor: '#060a12',
+  colorScheme: 'light',
+  themeColor: '#06130a',
 }
 
 export default function RootLayout({
@@ -68,11 +66,10 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className="bg-background">
+    <html lang="en" data-scroll-behavior="smooth" className="bg-background">
       <body
-        className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
+        className={`${archivo.variable} ${dmMono.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
       >
-        <SiteHeader />
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

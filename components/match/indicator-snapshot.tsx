@@ -1,149 +1,222 @@
-import { FORM_WINDOW, type TeamHistoryPoint } from '@/lib/engine'
-import { formatDays, formatDecimal, formatPpg } from '@/lib/format'
-import type { BoardAnalysis } from '@/lib/queries'
+import { FormDots } from '@/components/form-dots'
+import type { IndicatorSnapshot as IndicatorValues, TeamHistoryPoint } from '@/lib/engine'
 import { cn } from '@/lib/utils'
 
-const RESULT_STYLE: Record<TeamHistoryPoint['result'], string> = {
-  W: 'bg-home/15 text-home',
-  D: 'bg-draw/15 text-draw',
-  L: 'bg-warn/15 text-warn',
+type IndicatorRow = {
+  key: string
+  label: string
+  hint: string
+  home: number | null
+  away: number | null
+  format: (value: number) => string
+  better: 'higher' | 'none'
 }
 
-function FormRun({ history }: { history: TeamHistoryPoint[] }) {
-  const recent = history.slice(-FORM_WINDOW)
-  if (recent.length === 0) {
-    return <span className="text-muted-foreground">No matches yet</span>
-  }
+function formatPpg(value: number) {
+  return value.toFixed(2)
+}
+
+function formatDays(value: number) {
+  return value === 0 ? 'Same day' : `${value}d`
+}
+
+function ValueCell({ value, leading }: { value: string; leading: boolean }) {
   return (
-    <span className="inline-flex flex-wrap justify-end gap-1">
-      {recent.map((point) => (
-        <span
-          key={point.matchId}
-          title={`${point.venue === 'home' ? 'H' : 'A'} ${point.goalsFor}–${point.goalsAgainst} v ${point.opponent}`}
-          className={cn(
-            'inline-flex h-5 w-5 items-center justify-center rounded-sm font-mono text-[11px] font-medium',
-            RESULT_STYLE[point.result],
-          )}
-        >
-          {point.result}
-        </span>
-      ))}
-    </span>
+    <td className="py-3 pl-2 text-right align-top">
+      <span
+        className={cn(
+          'inline-flex min-w-[54px] justify-end rounded-lg px-2 py-1.5 font-mono text-[13px] font-medium leading-none tracking-[-0.03em] tabular sm:min-w-[62px]',
+          leading ? 'bg-lime text-ink' : 'text-ink/80',
+        )}
+      >
+        {value}
+      </span>
+    </td>
   )
 }
 
+function FormRun({ history }: { history: TeamHistoryPoint[] }) {
+  const run = history
+    .slice(-5)
+    .map((point) => point.result)
+    .join('')
+
+  if (!run) {
+    return <span className="text-[11px] text-muted-foreground">No matches yet</span>
+  }
+
+  return <FormDots form={run} size="sm" className="justify-end" />
+}
+
 export function IndicatorSnapshot({
-  analysis,
+  homeName,
+  awayName,
+  leagueName,
+  snapshot,
   homeHistory,
   awayHistory,
 }: {
-  analysis: BoardAnalysis
+  homeName: string
+  awayName: string
+  leagueName: string
+  snapshot: IndicatorValues
   homeHistory: TeamHistoryPoint[]
   awayHistory: TeamHistoryPoint[]
 }) {
-  const { match, snapshot } = analysis
   const { elo, goalStrength, form, rest } = snapshot
 
-  const rows = [
+  const rows: IndicatorRow[] = [
     {
+      key: 'elo',
       label: 'Elo rating',
-      hint: 'Start 1500 · K 20 · +60 home advantage',
-      home: formatDecimal(elo.home, 0),
-      away: formatDecimal(elo.away, 0),
+      hint: 'Start 1500 · K 20 · +60 for the home side',
+      home: elo.home,
+      away: elo.away,
+      format: (value) => Math.round(value).toString(),
+      better: 'higher',
     },
     {
+      key: 'attack',
       label: 'Attack strength',
-      hint: 'Multiplier on goals scored · start 1.00',
-      home: formatDecimal(goalStrength.home.attack),
-      away: formatDecimal(goalStrength.away.attack),
+      hint: 'Multiplier on goals scored · starts at 1.00',
+      home: goalStrength.home.attack,
+      away: goalStrength.away.attack,
+      format: (value) => value.toFixed(2),
+      better: 'higher',
     },
     {
+      key: 'defence',
       label: 'Defence strength',
       hint: 'Multiplier on goals conceded · above 1.00 is stingier',
-      home: formatDecimal(goalStrength.home.defence),
-      away: formatDecimal(goalStrength.away.defence),
+      home: goalStrength.home.defence,
+      away: goalStrength.away.defence,
+      format: (value) => value.toFixed(2),
+      better: 'higher',
     },
     {
+      key: 'form',
       label: 'Form',
       hint: 'Points per game, last five league matches',
-      home: formatPpg(form.home),
-      away: formatPpg(form.away),
+      home: form.home,
+      away: form.away,
+      format: formatPpg,
+      better: 'higher',
     },
     {
+      key: 'rest',
       label: 'Rest',
-      hint: 'Days since the previous recorded match',
-      home: formatDays(rest.home),
-      away: formatDays(rest.away),
+      hint: 'Days since the previous league match',
+      home: rest.home,
+      away: rest.away,
+      format: formatDays,
+      better: 'none',
     },
   ]
 
   return (
-    <section aria-labelledby="snapshot-heading" className="panel overflow-hidden rounded-lg">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
-        <h2
-          id="snapshot-heading"
-          className="font-mono text-xs tracking-[0.18em] text-muted-foreground uppercase"
-        >
-          Indicator snapshot
-        </h2>
-        <span className="font-mono text-[11px] text-muted-foreground">Values at kickoff</span>
-      </header>
+    <section
+      id="indicators"
+      aria-labelledby="indicators-title"
+      className="scroll-mt-32 rounded-3xl border border-ink/10 bg-card p-5 paper-shadow sm:p-6 lg:p-8"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+            Under the hood
+          </p>
+          <h2
+            id="indicators-title"
+            className="mt-2 max-w-2xl text-balance font-display text-3xl font-extrabold leading-[0.96] tracking-[-0.05em] sm:text-[38px]"
+          >
+            The indicators behind the call.
+          </h2>
+        </div>
+        <span className="shrink-0 rounded-full border border-ink/15 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+          Values at kickoff
+        </span>
+      </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+      <p className="mt-3 max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground">
+        Four indicators, read at kickoff. Elo and goal strength feed the Parliabet probabilities;
+        form and rest sit alongside as context and do not move the number.
+      </p>
+
+      <div className="mt-6 overflow-x-auto">
+        <table className="w-full border-collapse">
           <caption className="sr-only">
-            Pre-match indicator values for {match.homeTeam} and {match.awayTeam}
+            Indicator values at kickoff for {homeName} and {awayName}
           </caption>
           <thead>
-            <tr className="border-b border-border">
+            <tr className="border-b border-ink/15">
               <th
                 scope="col"
-                className="px-5 py-2.5 text-left font-mono text-[10px] font-normal tracking-[0.14em] text-muted-foreground uppercase"
+                className="pb-3 pr-3 text-left font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-muted-foreground"
               >
                 Indicator
               </th>
               <th
                 scope="col"
-                className="px-3 py-2.5 text-right text-xs font-medium text-home"
+                className="pb-3 pl-2 text-right font-display text-sm font-extrabold tracking-[-0.02em] text-ink sm:text-base"
               >
-                {match.homeTeam}
+                {homeName}
               </th>
               <th
                 scope="col"
-                className="px-5 py-2.5 text-right text-xs font-medium text-away"
+                className="pb-3 pl-2 text-right font-display text-sm font-extrabold tracking-[-0.02em] text-ink sm:text-base"
               >
-                {match.awayTeam}
+                {awayName}
               </th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <tr key={row.label} className="border-b border-border/60">
-                <th scope="row" className="px-5 py-3 text-left align-top text-sm font-medium">
-                  {row.label}
-                  <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
-                    {row.hint}
-                  </span>
-                </th>
-                <td className="px-3 py-3 text-right align-top font-mono text-sm text-foreground tabular">
-                  {row.home}
-                </td>
-                <td className="px-5 py-3 text-right align-top font-mono text-sm text-foreground tabular">
-                  {row.away}
-                </td>
-              </tr>
-            ))}
+            {rows.map((row) => {
+              const bothKnown = row.home !== null && row.away !== null
+              const equal = bothKnown && row.home === row.away
+              const homeLeads =
+                bothKnown &&
+                !equal &&
+                row.better === 'higher' &&
+                (row.home as number) > (row.away as number)
+              const awayLeads =
+                bothKnown &&
+                !equal &&
+                row.better === 'higher' &&
+                (row.away as number) > (row.home as number)
+
+              return (
+                <tr key={row.key} className="border-b border-ink/10 last:border-b-0">
+                  <th scope="row" className="py-3 pr-3 text-left align-top">
+                    <span className="block text-[13px] font-semibold text-ink sm:text-sm">
+                      {row.label}
+                    </span>
+                    <span className="mt-0.5 block text-pretty text-[11px] font-normal leading-snug text-muted-foreground">
+                      {row.hint}
+                    </span>
+                  </th>
+                  <ValueCell
+                    value={row.home === null ? '—' : row.format(row.home)}
+                    leading={homeLeads}
+                  />
+                  <ValueCell
+                    value={row.away === null ? '—' : row.format(row.away)}
+                    leading={awayLeads}
+                  />
+                </tr>
+              )
+            })}
             <tr>
-              <th scope="row" className="px-5 py-3 text-left align-top text-sm font-medium">
-                Recent form
-                <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
-                  Last five results, oldest to newest
+              <th scope="row" className="py-3 pr-3 text-left align-top">
+                <span className="block text-[13px] font-semibold text-ink sm:text-sm">
+                  Recent form
+                </span>
+                <span className="mt-0.5 block text-pretty text-[11px] font-normal leading-snug text-muted-foreground">
+                  Last five league results, oldest to newest
                 </span>
               </th>
-              <td className="px-3 py-3 text-right align-top text-xs">
+              <td className="py-3.5 pl-2 text-right align-top">
                 <FormRun history={homeHistory} />
               </td>
-              <td className="px-5 py-3 text-right align-top text-xs">
+              <td className="py-3.5 pl-2 text-right align-top">
                 <FormRun history={awayHistory} />
               </td>
             </tr>
@@ -151,10 +224,43 @@ export function IndicatorSnapshot({
         </table>
       </div>
 
-      <p className="border-t border-border px-5 py-3 text-[11px] leading-relaxed text-muted-foreground">
-        League goal averages before kickoff: {formatDecimal(goalStrength.leagueHomeAvg)} home ·{' '}
-        {formatDecimal(goalStrength.leagueAwayAvg)} away. Form and rest are shown for context; the
-        probability calculation uses Elo and goal strength only.
+      <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
+        League goal averages before kickoff: {goalStrength.leagueHomeAvg.toFixed(2)} home ·{' '}
+        {goalStrength.leagueAwayAvg.toFixed(2)} away. {leagueName} results are replayed in date
+        order and every fixture is read before same-day scores are applied, so the snapshot only
+        uses matches played before kickoff.
+      </p>
+    </section>
+  )
+}
+
+export function IndicatorsUnavailable() {
+  return (
+    <section
+      id="indicators"
+      aria-labelledby="indicators-title"
+      className="scroll-mt-32 rounded-3xl border border-ink/10 bg-card p-5 paper-shadow sm:p-6 lg:p-8"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+            Under the hood
+          </p>
+          <h2
+            id="indicators-title"
+            className="mt-2 max-w-2xl text-balance font-display text-3xl font-extrabold leading-[0.96] tracking-[-0.05em] sm:text-[38px]"
+          >
+            The indicators behind the call.
+          </h2>
+        </div>
+        <span className="shrink-0 rounded-full border border-ink/15 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+          Unavailable
+        </span>
+      </div>
+      <p className="mt-3 max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground">
+        League results could not be loaded just now, so the Elo, goal strength, form and rest
+        snapshot cannot be calculated for this fixture. The Parliabet read above still stands on
+        the season table — refresh in a minute to see the indicators.
       </p>
     </section>
   )

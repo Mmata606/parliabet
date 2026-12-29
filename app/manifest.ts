@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       'Model-led football predictions, live scores and matchday analysis. Play, analyse, win.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#060a12',
-    theme_color: '#060a12',
+    background_color: '#06130a',
+    theme_color: '#06130a',
     icons: [
       { src: '/parliabet-icon.svg', sizes: 'any', type: 'image/svg+xml' },
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
