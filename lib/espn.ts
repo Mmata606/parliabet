@@ -1,5 +1,7 @@
+import { mapWithConcurrency } from './async'
 import { clamp, dateKeyInTimeZone, getWindowDateKeys } from './format'
 import { LEAGUES, type League } from './leagues'
+import { getSquad, squadToPlayerWatch } from './squad'
 import type { Fixture, FixtureStatus, PlayerWatch, TeamStats } from './types'
 
 const API_ROOT = 'https://site.api.espn.com/apis'
@@ -73,23 +75,6 @@ type EspnScoreboardResponse = {
   events?: EspnEvent[]
 }
 
-type EspnRosterResponse = {
-  athletes?: {
-    id?: string
-    displayName?: string
-    fullName?: string
-    jersey?: string
-    position?: { abbreviation?: string; displayName?: string }
-    statistics?: {
-      splits?: {
-        categories?: {
-          stats?: EspnStat[]
-        }[]
-      }
-    }
-  }[]
-}
-
 type LeagueTable = {
   teams: TeamStats[]
   byId: Map<string, TeamStats>
@@ -106,27 +91,6 @@ async function fetchJson<T>(url: string): Promise<T> {
     throw new Error(`ESPN request failed (${response.status}) for ${url}`)
   }
   return (await response.json()) as T
-}
-
-export async function mapWithConcurrency<T, R>(
-  items: T[],
-  limit: number,
-  worker: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const results = Array<R>(items.length)
-  let cursor = 0
-
-  async function run() {
-    while (cursor < items.length) {
-      const index = cursor
-      cursor += 1
-      results[index] = await worker(items[index])
-    }
-  }
-
-  const runners = Array.from({ length: Math.min(limit, items.length) }, () => run())
-  await Promise.all(runners)
-  return results
 }
 
 export function seasonYearForDateKey(dateKey: string): number {
@@ -398,48 +362,99 @@ export async function fetchPlayerWatch(
   leagueSlug: string,
   teamId: string,
 ): Promise<PlayerWatch[]> {
-  const url = `${API_ROOT}/site/v2/sports/soccer/${leagueSlug}/teams/${teamId}/roster`
-  const data = await fetchJson<EspnRosterResponse>(url)
+  const squad = await getSquad(leagueSlug, teamId)
+  return squadToPlayerWatch(squad)
+}
 
-  const players = (data.athletes ?? [])
-    .map((athlete) => {
-      const flat: Record<string, number> = {}
-      for (const category of athlete.statistics?.splits?.categories ?? []) {
-        for (const stat of category.stats ?? []) {
-          if (stat.name && typeof stat.value === 'number') flat[stat.name] = stat.value
-        }
-      }
-      const appearances = flat.appearances ?? 0
-      if (!athlete.id || appearances <= 0) return null
-      const goals = flat.totalGoals ?? 0
-      const assists = flat.goalAssists ?? 0
-      const shots = flat.totalShots ?? 0
-      const saves = flat.saves ?? 0
-      const position = athlete.position?.abbreviation || '—'
-      const shotRate = shots / Math.max(1, appearances)
-      const saveRate = saves / Math.max(1, appearances)
-      const impact = clamp(
-        6.0 +
-          Math.min(appearances, 20) * 0.035 +
-          goals * 0.2 +
-          assists * 0.12 +
-          Math.min(1.1, shotRate * 0.35) +
-          (position === 'G' ? Math.min(0.7, saveRate * 0.22) : 0),
-        5.4,
-        9.6,
+export type TeamScheduleEvent = {
+  id: string
+  date: string
+  state: FixtureStatus
+  homeAway: 'home' | 'away'
+  teamScore: number | null
+  opponentScore: number | null
+  opponentAbbr: string
+  opponentName: string
+}
+
+type EspnScheduleScore = number | string | { value?: number; displayValue?: string }
+
+type EspnScheduleResponse = {
+  events?: {
+    id?: string
+    date?: string
+    competitions?: {
+      status?: { type?: { state?: string } }
+      competitors?: {
+        id?: string
+        homeAway?: string
+        score?: EspnScheduleScore
+        team?: { id?: string; abbreviation?: string; displayName?: string }
+      }[]
+    }[]
+  }[]
+}
+
+function scheduleScore(score: EspnScheduleScore | undefined): number | null {
+  if (score == null) return null
+  if (typeof score === 'number') return Number.isFinite(score) ? score : null
+  if (typeof score === 'string') {
+    const parsed = Number(score)
+    return Number.isFinite(parsed) && score !== '' ? parsed : null
+  }
+  return typeof score.value === 'number' ? score.value : null
+}
+
+const scheduleCache = new Map<string, { value: TeamScheduleEvent[]; expiresAt: number }>()
+const scheduleInFlight = new Map<string, Promise<TeamScheduleEvent[]>>()
+const SCHEDULE_TTL_MS = 240_000
+
+export async function fetchTeamSchedule(
+  leagueSlug: string,
+  teamId: string,
+  season: number,
+): Promise<TeamScheduleEvent[]> {
+  const key = `${leagueSlug}:${teamId}:${season}`
+  const cached = scheduleCache.get(key)
+  if (cached && cached.expiresAt > Date.now()) return cached.value
+
+  const pending = scheduleInFlight.get(key)
+  if (pending) return pending
+
+  const request = (async () => {
+    const url = `${API_ROOT}/site/v2/sports/soccer/${leagueSlug}/teams/${teamId}/schedule?season=${season}`
+    const data = await fetchJson<EspnScheduleResponse>(url)
+    const events: TeamScheduleEvent[] = []
+    for (const event of data.events ?? []) {
+      const competition = event.competitions?.[0]
+      if (!event.id || !event.date || !competition?.competitors?.length) continue
+      const teamSide = competition.competitors.find(
+        (competitor) => (competitor.team?.id || competitor.id) === teamId,
       )
-      return {
-        id: athlete.id,
-        name: athlete.displayName || athlete.fullName || 'Player',
-        position,
-        jersey: athlete.jersey || '',
-        appearances,
-        goals,
-        assists,
-        impact: Number(impact.toFixed(1)),
-      } satisfies PlayerWatch
+      if (!teamSide) continue
+      const opponent = competition.competitors.find((competitor) => competitor !== teamSide)
+      const state = competition.status?.type?.state
+      events.push({
+        id: event.id,
+        date: event.date,
+        state: state === 'in' ? 'in' : state === 'post' ? 'post' : 'pre',
+        homeAway: teamSide.homeAway === 'away' ? 'away' : 'home',
+        teamScore: scheduleScore(teamSide.score),
+        opponentScore: scheduleScore(opponent?.score),
+        opponentAbbr: opponent?.team?.abbreviation || '',
+        opponentName: opponent?.team?.displayName || '',
+      })
+    }
+    return events
+  })()
+    .then((value) => {
+      scheduleCache.set(key, { value, expiresAt: Date.now() + SCHEDULE_TTL_MS })
+      return value
     })
-    .filter((player): player is PlayerWatch => player !== null)
+    .finally(() => {
+      scheduleInFlight.delete(key)
+    })
 
-  return players.sort((a, b) => b.impact - a.impact).slice(0, 4)
+  scheduleInFlight.set(key, request)
+  return request
 }

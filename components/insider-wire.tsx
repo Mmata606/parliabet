@@ -15,12 +15,7 @@ export function InsiderWire({
   title?: string
   compact?: boolean
 }) {
-  const ranked = [...items]
-    .sort(
-      (a, b) =>
-        b.publishedAt.localeCompare(a.publishedAt) || a.id.localeCompare(b.id),
-    )
-    .slice(0, compact ? 4 : 5)
+  const ranked = items.slice(0, compact ? 4 : 5)
 
   return (
     <section
@@ -49,8 +44,9 @@ export function InsiderWire({
       </div>
 
       <p className="px-5 pb-4 text-sm leading-relaxed text-muted-foreground sm:px-6">
-        Romano, Ornstein and the wider press — the latest headlines, linked to
-        the original outlet. No invented quotes.
+        Romano, Ornstein and the wider press — ordered by how much heat a story
+        is carrying, not just how new it is, and linked to the original outlet.
+        No invented quotes.
       </p>
 
       {ranked.length > 0 ? (
@@ -76,6 +72,16 @@ export function InsiderWire({
                   <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
                     {item.timeLabel}
                   </span>
+                  {item.coverage && item.coverage > 1 ? (
+                    <>
+                      <span className="text-muted-foreground/50" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-moss">
+                        {item.coverage} outlets
+                      </span>
+                    </>
+                  ) : null}
                 </div>
                 <h3 className="mt-2 text-pretty font-display text-[15px] font-semibold leading-snug tracking-[-0.012em] text-ink decoration-2 underline-offset-4 group-hover:underline">
                   {item.title}

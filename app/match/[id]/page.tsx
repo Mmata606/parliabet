@@ -4,10 +4,15 @@ import { notFound } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import { InsiderWire } from '@/components/insider-wire'
 import { GoalForecast } from '@/components/match/goal-forecast'
+import { IndicatorCharts } from '@/components/match/indicator-charts'
+import { IndicatorSnapshot, IndicatorsUnavailable } from '@/components/match/indicator-snapshot'
+import { LineupsPitch } from '@/components/match/lineups-pitch'
 import { MarketBoard } from '@/components/match/market-board'
 import { MatchFacts, RelatedReads } from '@/components/match/match-sidebar'
 import { MatchHero } from '@/components/match/match-hero'
+import { MatchTabs } from '@/components/match/match-tabs'
 import { PlayerWatch } from '@/components/match/player-watch'
+import { StandingsPanel } from '@/components/match/standings-panel'
 import { TeamCompare } from '@/components/match/team-compare'
 import { Verdict } from '@/components/match/verdict'
 import { SiteFooter } from '@/components/site-footer'
@@ -15,6 +20,7 @@ import { SiteHeader } from '@/components/site-header'
 import { SponsorSlot } from '@/components/sponsor-slot'
 import { getFixtureById, getMatchweek, getMatchExtras } from '@/lib/feed'
 import { pct } from '@/lib/format'
+import { getFixtureIndicators } from '@/lib/indicators'
 
 export const revalidate = 120
 
@@ -67,15 +73,31 @@ export default async function MatchPage({ params }: MatchPageProps) {
 
   if (!fixture) notFound()
 
-  const [extras, matchweek] = await Promise.all([
+  const [extras, matchweek, indicators] = await Promise.all([
     getMatchExtras(fixtureId),
     getMatchweek(),
+    getFixtureIndicators(fixture).catch((error) => {
+      console.log('[v0] Indicators unavailable for fixture:', fixtureId, error)
+      return null
+    }),
   ])
 
   const homePlayers = extras?.homePlayers ?? []
   const awayPlayers = extras?.awayPlayers ?? []
   const teamNews = extras?.teamNews ?? []
   const related = extras?.related ?? []
+  const lineups = extras?.lineups ?? { home: null, away: null }
+  const standings = extras?.standings ?? null
+  const hasLineups = Boolean(lineups.home || lineups.away)
+  const sectionTabs = [
+    { href: '#verdict', label: 'Read' },
+    { href: '#indicators', label: 'Indicators' },
+    ...(hasLineups ? [{ href: '#lineups', label: 'Lineups' }] : []),
+    ...(standings ? [{ href: '#standings', label: 'Standings' }] : []),
+    { href: '#markets', label: 'Markets' },
+    { href: '#forecast', label: 'Goals' },
+    { href: '#squad', label: 'Players' },
+  ]
 
   return (
     <>
@@ -107,18 +129,74 @@ export default async function MatchPage({ params }: MatchPageProps) {
             </div>
           ) : null}
 
+          <MatchTabs tabs={sectionTabs} />
+
           <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
             <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">
-              <Verdict fixture={fixture} />
+              <div id="verdict" className="scroll-mt-32">
+                <Verdict fixture={fixture} />
+              </div>
+              {indicators ? (
+                <>
+                  <IndicatorSnapshot
+                    homeName={fixture.home.shortName}
+                    awayName={fixture.away.shortName}
+                    leagueName={fixture.leagueShortName}
+                    snapshot={indicators.snapshot}
+                    homeHistory={indicators.homeHistory}
+                    awayHistory={indicators.awayHistory}
+                  />
+                  <IndicatorCharts
+                    homeTeam={fixture.home.shortName}
+                    awayTeam={fixture.away.shortName}
+                    homeHistory={indicators.homeHistory}
+                    awayHistory={indicators.awayHistory}
+                  />
+                </>
+              ) : (
+                <IndicatorsUnavailable />
+              )}
+              {hasLineups ? (
+                <LineupsPitch
+                  home={{
+                    name: fixture.home.name,
+                    shortName: fixture.home.shortName,
+                    logo: fixture.home.logo,
+                    lineup: lineups.home,
+                  }}
+                  away={{
+                    name: fixture.away.name,
+                    shortName: fixture.away.shortName,
+                    logo: fixture.away.logo,
+                    lineup: lineups.away,
+                  }}
+                />
+              ) : null}
+              {standings ? (
+                <StandingsPanel
+                  standings={standings}
+                  compact
+                  highlightTeamIds={[fixture.home.id, fixture.away.id]}
+                  highlightLabel="In this match"
+                  fullTableHref={`/standings?league=${standings.leagueSlug}&team=${fixture.home.id}`}
+                  description={`Where ${fixture.home.shortName} and ${fixture.away.shortName} sit in the ${standings.leagueName} ${standings.seasonLabel} table, with the Parliabet average squad rating and the competition places marked.`}
+                />
+              ) : null}
               <InsiderWire items={teamNews} title="Inside the noise" compact />
-              <MarketBoard fixture={fixture} />
-              <GoalForecast fixture={fixture} />
+              <div id="markets" className="scroll-mt-32">
+                <MarketBoard fixture={fixture} />
+              </div>
+              <div id="forecast" className="scroll-mt-32">
+                <GoalForecast fixture={fixture} />
+              </div>
               <TeamCompare fixture={fixture} />
-              <PlayerWatch
-                fixture={fixture}
-                homePlayers={homePlayers}
-                awayPlayers={awayPlayers}
-              />
+              <div id="squad" className="scroll-mt-32">
+                <PlayerWatch
+                  fixture={fixture}
+                  homePlayers={homePlayers}
+                  awayPlayers={awayPlayers}
+                />
+              </div>
               <SponsorSlot variant="inline" />
             </div>
 

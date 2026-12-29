@@ -1,3 +1,4 @@
+import { FeaturedStories } from '@/components/featured-stories'
 import { Hero } from '@/components/hero'
 import { InsiderWire } from '@/components/insider-wire'
 import { MatchdayBoard } from '@/components/matchday-board'
@@ -22,6 +23,11 @@ export default async function Page() {
     .map((id) => matchweek.fixtures.find((fixture) => fixture.id === id))
     .filter((fixture): fixture is NonNullable<typeof fixture> => Boolean(fixture))
   const activeLeagueCount = matchweek.leagues.filter((league) => league.count > 0).length
+  const featuredStories = matchweek.insiderWire.slice(0, 4)
+  const wireStories =
+    matchweek.insiderWire.length > 4
+      ? matchweek.insiderWire.slice(4, 9)
+      : matchweek.insiderWire
 
   return (
     <>
@@ -33,6 +39,8 @@ export default async function Page() {
           fixtureCount={matchweek.fixtures.length}
           leagueCount={activeLeagueCount}
         />
+
+        <FeaturedStories items={featuredStories} />
 
         <div className="mx-auto mt-5 max-w-[1440px] px-4 sm:px-6 lg:mt-6 lg:px-8">
           <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
@@ -54,7 +62,7 @@ export default async function Page() {
               className="flex min-w-0 flex-col gap-5 lg:col-span-4"
             >
               <PlusOneRail fixtures={plusOneFixtures} />
-              <InsiderWire id="wire" items={matchweek.insiderWire} compact />
+              <InsiderWire id="wire" items={wireStories} compact />
               <SponsorSlot variant="panel" />
             </aside>
           </div>

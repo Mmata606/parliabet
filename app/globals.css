@@ -42,6 +42,8 @@
   --color-lime: var(--lime);
   --color-coral: var(--coral);
   --color-moss: var(--moss);
+  --color-amber: var(--amber);
+  --color-pitch: var(--pitch);
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-dm-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -61,6 +63,8 @@
   --lime: #c9f24f;
   --coral: #f25a36;
   --moss: #58695e;
+  --amber: #f0c24b;
+  --pitch: #17331f;
   --background: var(--paper);
   --foreground: var(--ink);
   --card: #fbfcf6;
@@ -145,6 +149,17 @@
       transparent 76px,
       rgb(18 36 27 / 0.035) 76px,
       rgb(18 36 27 / 0.035) 152px
+    );
+  }
+
+  .pitch-turf {
+    background-color: var(--pitch);
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgb(243 245 235 / 0.04) 0,
+      rgb(243 245 235 / 0.04) 8%,
+      transparent 8%,
+      transparent 16%
     );
   }
 

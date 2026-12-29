@@ -44,10 +44,10 @@ function PlayerList({
             </div>
             <div className="shrink-0 text-right">
               <p className="font-mono text-lg font-medium leading-none tracking-[-0.05em] text-ink">
-                {player.impact.toFixed(1)}
+                {player.impact.toFixed(2)}
               </p>
               <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.1em] text-muted-foreground">
-                PBL index
+                PBL rating
               </p>
             </div>
           </div>
@@ -90,14 +90,14 @@ export function PlayerWatch({
           </h2>
         </div>
         <span className="shrink-0 rounded-full border border-ink/15 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
-          PBL impact index
+          PBL form rating
         </span>
       </div>
 
       <p className="mt-3 max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground">
-        A 10-point impact score built from current-season appearances, goals,
-        assists and shot or save output. It is a season-form guide, not a match
-        rating.
+        A 10-point form rating built from current-season appearances, goals,
+        assists and shot or save output. It is the same number carried on the
+        lineups pitch: a season-form guide, not a live match rating.
       </p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -133,8 +133,8 @@ export function PlayerWatch({
       </div>
 
       <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
-        Parliabet impact index is our own calculation from ESPN season output.
-        Sofascore player ratings are not connected here, so they are not shown
+        The Parliabet form rating is our own calculation from ESPN season
+        output. SofaScore ratings are not connected here, so they are not shown
         or imitated.
       </p>
     </section>

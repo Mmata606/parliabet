@@ -3,14 +3,18 @@ import fallbackSnapshot from './fallback-snapshot.json'
 import { fetchFixtureWindow, fetchPlayerWatch } from './espn'
 import { dateKeyInTimeZone, formatShortDate } from './format'
 import { LEAGUES } from './leagues'
+import { getTeamLineup } from './lineups'
 import { buildPrediction } from './model'
 import { getInsiderWire, getTeamNews } from './news'
+import { getLeagueStandings } from './standings'
 import type {
   EnrichedFixture,
   Fixture,
   InsiderItem,
+  LeagueStandings,
   Matchweek,
   PlayerWatch,
+  TeamLineup,
   TeamNewsItem,
 } from './types'
 
@@ -196,6 +200,8 @@ export type MatchExtras = {
   teamNews: TeamNewsItem[]
   related: EnrichedFixture[]
   matchweek: Matchweek
+  lineups: { home: TeamLineup | null; away: TeamLineup | null }
+  standings: LeagueStandings | null
 }
 
 export async function getMatchExtras(id: string): Promise<MatchExtras | null> {
@@ -203,11 +209,22 @@ export async function getMatchExtras(id: string): Promise<MatchExtras | null> {
   const fixture = matchweek.fixtures.find((item) => item.id === id)
   if (!fixture) return null
 
-  const [homePlayers, awayPlayers, teamNews] = await Promise.all([
-    fetchPlayerWatch(fixture.leagueSlug, fixture.home.id).catch(() => []),
-    fetchPlayerWatch(fixture.leagueSlug, fixture.away.id).catch(() => []),
-    getTeamNews(fixture.home.name, fixture.away.name).catch(() => []),
-  ])
+  const lineupInput = {
+    leagueSlug: fixture.leagueSlug,
+    eventId: fixture.eventId,
+    status: fixture.status,
+    todayKey: matchweek.todayKey,
+  }
+
+  const [homePlayers, awayPlayers, teamNews, homeLineup, awayLineup, standings] =
+    await Promise.all([
+      fetchPlayerWatch(fixture.leagueSlug, fixture.home.id).catch(() => []),
+      fetchPlayerWatch(fixture.leagueSlug, fixture.away.id).catch(() => []),
+      getTeamNews(fixture.home.name, fixture.away.name).catch(() => []),
+      getTeamLineup({ ...lineupInput, teamId: fixture.home.id }).catch(() => null),
+      getTeamLineup({ ...lineupInput, teamId: fixture.away.id }).catch(() => null),
+      getLeagueStandings(fixture.leagueSlug).catch(() => null),
+    ])
 
   const related = [...matchweek.fixtures]
     .filter((item) => item.id !== fixture.id)
@@ -220,5 +237,7 @@ export async function getMatchExtras(id: string): Promise<MatchExtras | null> {
     teamNews,
     related,
     matchweek,
+    lineups: { home: homeLineup, away: awayLineup },
+    standings,
   }
 }
